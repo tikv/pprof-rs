@@ -245,12 +245,13 @@ fn write_thread_name_fallback(current_thread: libc::pthread_t, name: &mut [libc:
     }
 }
 
-#[cfg(not(all(any(target_os = "linux", target_os = "macos"), target_env = "gnu")))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 fn write_thread_name(current_thread: libc::pthread_t, name: &mut [libc::c_char]) {
     write_thread_name_fallback(current_thread, name);
 }
 
-#[cfg(all(any(target_os = "linux", target_os = "macos"), target_env = "gnu"))]
+// glibc, musl (1.2.3 and later) and macOS all provide pthread_getname_np.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn write_thread_name(current_thread: libc::pthread_t, name: &mut [libc::c_char]) {
     let name_ptr = name as *mut [libc::c_char] as *mut libc::c_char;
     let ret = unsafe { libc::pthread_getname_np(current_thread, name_ptr, MAX_THREAD_NAME) };
@@ -573,6 +574,24 @@ pub mod tests {
         should_count_alloc: std::sync::atomic::AtomicBool::new(false),
         alloc_count: std::sync::atomic::AtomicUsize::new(0),
     };
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn test_write_thread_name() {
+        let name = std::thread::Builder::new()
+            .name("pprof-name".to_string())
+            .spawn(|| {
+                let mut name = [0 as libc::c_char; MAX_THREAD_NAME];
+                write_thread_name(unsafe { libc::pthread_self() }, &mut name);
+                unsafe { std::ffi::CStr::from_ptr(name.as_ptr()) }
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .unwrap()
+            .join()
+            .unwrap();
+        assert_eq!(name, "pprof-name");
+    }
 
     #[test]
     fn test_no_alloc_during_unwind() {
