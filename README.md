@@ -7,6 +7,12 @@
 [![Dependency Status](https://deps.rs/repo/github/tikv/pprof-rs/status.svg)](https://deps.rs/repo/github/tikv/pprof-rs)
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Ftikv%2Fpprof-rs.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Ftikv%2Fpprof-rs?ref=badge_shield)
 
+## Supported platforms
+
+The project's CI builds and tests Linux and macOS targets. Windows is not
+currently supported: the profiler relies on Unix signals and `setitimer`.
+Other platforms are not covered by the CI build and test matrix.
+
 ## Usage
 
 First, get a guard to start profiling. Profiling will continue until this guard was dropped.
